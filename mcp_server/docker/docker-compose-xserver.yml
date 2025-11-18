@@ -1,0 +1,39 @@
+# Graphiti MCP Server for XServer VPS
+# 既存プロジェクトと競合しない設定
+# 既存のlocalai-neo4j-1コンテナを使用
+
+services:
+  graphiti-mcp:
+    image: zepai/knowledge-graph-mcp:standalone
+    container_name: graphiti-mcp-server
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.standalone
+    env_file:
+      - path: ../.env
+        required: false
+    # 既存のNeo4jコンテナに接続するため、depends_onは不要
+    network_mode: "bridge"
+    environment:
+      # 既存のNeo4jコンテナに接続
+      - NEO4J_URI=${NEO4J_URI:-bolt://172.17.0.1:7687}
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+      - NEO4J_DATABASE=${NEO4J_DATABASE:-graphiti_mcp}
+      # Application configuration
+      - GRAPHITI_GROUP_ID=${GRAPHITI_GROUP_ID:-main}
+      - SEMAPHORE_LIMIT=${SEMAPHORE_LIMIT:-10}
+      - CONFIG_PATH=/app/mcp/config/config.yaml
+      - PATH=/root/.local/bin:${PATH}
+    volumes:
+      - ../config/config-xserver.yaml:/app/mcp/config/config.yaml:ro
+      - graphiti_logs:/var/log/graphiti
+    ports:
+      - "8888:8000" # ホストの8888番をコンテナの8000番にマッピング（競合回避）
+    command: ["uv", "run", "main.py"]
+    restart: unless-stopped
+
+volumes:
+  graphiti_logs:
+    driver: local
+
