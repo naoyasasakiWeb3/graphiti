@@ -2,7 +2,7 @@
 # 新しいNeo4jコンテナを使用
 
 server:
-  transport: "http"
+  transport: "sse"  # n8n MCP Client対応のためSSEに変更
   host: "0.0.0.0"
   port: 8000  # コンテナ内では8000、ホスト側では8888にマッピング
   
